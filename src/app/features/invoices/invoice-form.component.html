@@ -1,0 +1,150 @@
+<app-page-header
+  [title]="isEdit() ? 'Edit ' + (existing()?.number ?? 'invoice') : 'New invoice'"
+  subtitle="Add line items, set terms and save as draft or send."
+  [crumbs]="[{ label: 'Invoices', link: '/invoices' }, { label: isEdit() ? 'Edit' : 'New' }]"
+>
+  <a mat-button [routerLink]="isEdit() ? ['/invoices', id()] : ['/invoices']">Cancel</a>
+</app-page-header>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="row g-3">
+    <div class="col-12 col-xl-8">
+      <!-- Details -->
+      <mat-card class="app-card mb-3">
+        <mat-card-header class="!tw-pb-3">
+          <mat-card-title class="!tw-text-base !tw-font-semibold">Details</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <mat-form-field class="w-100">
+                <mat-label>Customer</mat-label>
+                <mat-select formControlName="customerId">
+                  @for (c of sortedCustomers(); track c.id) {
+                    <mat-option [value]="c.id">{{ c.company }} <span class="tw-text-on-surface-variant">· {{ c.name }}</span></mat-option>
+                  }
+                </mat-select>
+                @if (form.controls.customerId.invalid) { <mat-error>Select a customer</mat-error> }
+              </mat-form-field>
+            </div>
+            <div class="col-12 col-md-6">
+              <mat-form-field class="w-100">
+                <mat-label>Status</mat-label>
+                <mat-select formControlName="status">
+                  <mat-option value="draft">Draft</mat-option>
+                  <mat-option value="sent">Sent</mat-option>
+                  <mat-option value="paid">Paid</mat-option>
+                  <mat-option value="overdue">Overdue</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="col-12 col-md-4">
+              <mat-form-field class="w-100">
+                <mat-label>Issue date</mat-label>
+                <input matInput [matDatepicker]="issuePicker" formControlName="issueDate" />
+                <mat-datepicker-toggle matIconSuffix [for]="issuePicker" />
+                <mat-datepicker #issuePicker />
+              </mat-form-field>
+            </div>
+            <div class="col-12 col-md-4">
+              <mat-form-field class="w-100">
+                <mat-label>Due date</mat-label>
+                <input matInput [matDatepicker]="duePicker" formControlName="dueDate" />
+                <mat-datepicker-toggle matIconSuffix [for]="duePicker" />
+                <mat-datepicker #duePicker />
+              </mat-form-field>
+            </div>
+            <div class="col-12 col-md-4">
+              <mat-form-field class="w-100">
+                <mat-label>Tax rate</mat-label>
+                <input matInput type="number" min="0" max="100" formControlName="taxRate" />
+                <span matTextSuffix>%</span>
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Line items -->
+      <mat-card class="app-card mb-3">
+        <mat-card-header class="d-flex align-items-center !tw-pb-3">
+          <mat-card-title class="!tw-text-base !tw-font-semibold">Line items</mat-card-title>
+          <span class="tw-flex-1"></span>
+          <button mat-stroked-button type="button" (click)="addItem()"><mat-icon>add</mat-icon> Add item</button>
+        </mat-card-header>
+        <mat-card-content>
+          <div formArrayName="items" class="d-flex flex-column gap-3">
+            @for (item of items.controls; track item; let i = $index) {
+              <div [formGroupName]="i" class="row g-2 align-items-start tw-rounded-xl tw-bg-surface-container-low tw-p-3 tw-mx-0">
+                <div class="col-12 col-md-5">
+                  <mat-form-field class="w-100">
+                    <mat-label>Description</mat-label>
+                    <input matInput formControlName="description" />
+                    <mat-error>Required</mat-error>
+                  </mat-form-field>
+                </div>
+                <div class="col-4 col-md-2">
+                  <mat-form-field class="w-100">
+                    <mat-label>Qty</mat-label>
+                    <input matInput type="number" min="1" formControlName="quantity" />
+                  </mat-form-field>
+                </div>
+                <div class="col-8 col-md-3">
+                  <mat-form-field class="w-100">
+                    <mat-label>Unit price</mat-label>
+                    <span matTextPrefix>$&nbsp;</span>
+                    <input matInput type="number" min="0" step="0.01" formControlName="unitPrice" />
+                  </mat-form-field>
+                </div>
+                <div class="col-12 col-md-2 d-flex align-items-center justify-content-between justify-content-md-end gap-1 tw-h-14">
+                  <span class="tw-font-medium tw-tabular-nums">{{ lineTotal(i) | currency: 'USD' }}</span>
+                  <button mat-icon-button type="button" (click)="removeItem(i)" [disabled]="items.length === 1" matTooltip="Remove item" aria-label="Remove item">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="app-card">
+        <mat-card-content class="!tw-pt-4">
+          <mat-form-field class="w-100">
+            <mat-label>Notes</mat-label>
+            <textarea matInput rows="3" formControlName="notes" placeholder="Payment terms, bank details, thank-you note…"></textarea>
+          </mat-form-field>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Summary -->
+    <div class="col-12 col-xl-4">
+      <!-- sticky lives on a wrapper: Material sets position: relative on mat-card itself -->
+      <div class="tw-sticky tw-top-20">
+      <mat-card class="app-card">
+        <mat-card-header class="!tw-pb-3">
+          <mat-card-title class="!tw-text-base !tw-font-semibold">Summary</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <dl class="mb-0 tw-text-sm">
+            <div class="d-flex justify-content-between py-1"><dt class="tw-font-normal tw-text-on-surface-variant">Subtotal</dt><dd class="mb-0 tw-tabular-nums">{{ summary().subtotal | currency: 'USD' }}</dd></div>
+            <div class="d-flex justify-content-between py-1"><dt class="tw-font-normal tw-text-on-surface-variant">Tax ({{ form.controls.taxRate.value }}%)</dt><dd class="mb-0 tw-tabular-nums">{{ summary().tax | currency: 'USD' }}</dd></div>
+          </dl>
+          <mat-divider class="!tw-my-3" />
+          <div class="d-flex justify-content-between align-items-baseline mb-4">
+            <span class="tw-font-medium">Total</span>
+            <span class="tw-text-2xl tw-font-semibold tw-tabular-nums">{{ summary().total | currency: 'USD' }}</span>
+          </div>
+          <div class="d-grid gap-2">
+            <button mat-flat-button type="submit" class="!tw-h-11"><mat-icon>save</mat-icon> Save invoice</button>
+            @if (!isEdit()) {
+              <button mat-stroked-button type="button" (click)="save('sent')" class="!tw-h-11"><mat-icon>send</mat-icon> Save & mark as sent</button>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+      </div>
+    </div>
+  </div>
+</form>

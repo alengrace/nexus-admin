@@ -1,0 +1,99 @@
+<app-page-header title="Invoices" subtitle="Create, send and track payments." [crumbs]="[{ label: 'Workspace' }, { label: 'Invoices' }]">
+  <button mat-stroked-button (click)="exportCsv()"><mat-icon>download</mat-icon> Export CSV</button>
+  <a mat-flat-button routerLink="/invoices/new"><mat-icon>add</mat-icon> New invoice</a>
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Paid" [value]="(invoices.totals().paid | currency: 'USD' : 'symbol' : '1.0-0')!" icon="payments" />
+  </div>
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Outstanding" [value]="(invoices.totals().outstanding | currency: 'USD' : 'symbol' : '1.0-0')!" icon="schedule_send" />
+  </div>
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Overdue" [value]="(invoices.totals().overdue | currency: 'USD' : 'symbol' : '1.0-0')!" icon="error" />
+  </div>
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Drafts" [value]="(invoices.totals().draft | currency: 'USD' : 'symbol' : '1.0-0')!" icon="edit_note" />
+  </div>
+</div>
+
+<mat-card class="app-card">
+  <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2 pe-3">
+    <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="tabIndex.set($event)" animationDuration="0ms" mat-stretch-tabs="false" class="tw-min-w-0">
+      @for (t of tabs; track t.value) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            {{ t.label }}
+            <span class="badge rounded-pill ms-2" [class]="t.value === 'overdue' && count(t.value) ? 'text-bg-danger' : 'text-bg-light border'">{{ count(t.value) }}</span>
+          </ng-template>
+        </mat-tab>
+      }
+    </mat-tab-group>
+    <mat-form-field class="tw-w-full lg:tw-w-72 px-3 px-lg-0 py-2">
+      <mat-icon matPrefix class="tw-mx-2">search</mat-icon>
+      <input matInput placeholder="Search number or customer…" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Search invoices" />
+    </mat-form-field>
+  </div>
+
+  <div class="table-responsive" [hidden]="!filtered().length">
+    <table mat-table [dataSource]="dataSource" matSort matSortActive="issueDate" matSortDirection="desc" class="w-100 tw-min-w-[860px]">
+      <ng-container matColumnDef="number">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Invoice</th>
+        <td mat-cell *matCellDef="let i" class="tw-font-medium">{{ i.number }}</td>
+      </ng-container>
+      <ng-container matColumnDef="customerName">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Customer</th>
+        <td mat-cell *matCellDef="let i">{{ i.customerName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="issueDate">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Issued</th>
+        <td mat-cell *matCellDef="let i">{{ i.issueDate | date: 'mediumDate' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="dueDate">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Due</th>
+        <td mat-cell *matCellDef="let i" [class.tw-text-error]="i.status === 'overdue'">{{ i.dueDate | date: 'mediumDate' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="amount">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="text-end">Amount</th>
+        <td mat-cell *matCellDef="let i" class="text-end tw-tabular-nums tw-font-medium">{{ i.amount | currency: 'USD' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+        <td mat-cell *matCellDef="let i"><app-status-badge [status]="i.status" /></td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Actions</span></th>
+        <td mat-cell *matCellDef="let i" class="text-end" (click)="$event.stopPropagation()">
+          <button mat-icon-button [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ i }" aria-label="Invoice actions">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" class="clickable" (click)="open(row)"></tr>
+    </table>
+  </div>
+
+  @if (!filtered().length) {
+    <app-empty-state icon="receipt_long" title="No invoices here" message="Nothing matches this filter yet.">
+      <a mat-stroked-button routerLink="/invoices/new">Create invoice</a>
+    </app-empty-state>
+  }
+
+  <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="10" showFirstLastButtons [hidden]="!filtered().length" aria-label="Select page of invoices" />
+</mat-card>
+
+<mat-menu #rowMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-i="i">
+    <button mat-menu-item (click)="open(i)"><mat-icon>visibility</mat-icon>View</button>
+    <a mat-menu-item [routerLink]="['/invoices', i.id, 'edit']"><mat-icon>edit</mat-icon>Edit</a>
+    @if (i.status === 'draft') {
+      <button mat-menu-item (click)="send(i)"><mat-icon>send</mat-icon>Mark as sent</button>
+    }
+    @if (i.status !== 'paid') {
+      <button mat-menu-item (click)="markPaid(i)"><mat-icon>payments</mat-icon>Mark as paid</button>
+    }
+    <button mat-menu-item (click)="remove(i)"><mat-icon class="!tw-text-error">delete</mat-icon><span class="tw-text-error">Delete</span></button>
+  </ng-template>
+</mat-menu>

@@ -1,59 +1,48 @@
-# NexusAdmin
+# Nexus Admin
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.27.
-
-## Development server
-
-To start a local development server, run:
+A business-operations admin app built with **Angular 19**, **Angular Material 3**, **Bootstrap 5.3** and **Tailwind CSS 3**.
 
 ```bash
-ng serve
+npm install
+npm start          # http://localhost:4200
+npm run build      # production build → dist/nexus-admin
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Sign in with any valid email and a password of 6+ characters (the form is pre-filled).
 
-## Code scaffolding
+## Features
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Area | What's there |
+| --- | --- |
+| **Auth** | Login page, "remember me", route guards (`authGuard`, `guestGuard`), return-URL redirect |
+| **Dashboard** | KPI cards, 12-month revenue bar chart, invoice-status donut, recent invoices, top customers, activity feed |
+| **Customers** | Sortable/paginated table, status filter, search (also from the top bar), add/edit dialog, delete with cascade, CSV export, detail page with billing stats |
+| **Invoices** | Status tabs with counts, line-item editor (FormArray) with live totals and tax, datepickers, printable invoice view, mark sent/paid, CSV export |
+| **Tasks** | Kanban board with CDK drag-and-drop across columns, priority/tag filters, chip-based tags, create/edit/delete dialog |
+| **Settings** | Profile, light/dark/system theme, compact density, notification toggles, JSON export, reset demo data |
+| **Shell** | Responsive sidenav (overlay on mobile), notifications menu with unread badge, user menu, page titles, view transitions |
 
-```bash
-ng generate component component-name
+## How the three CSS systems coexist
+
+| Library | Responsibility |
+| --- | --- |
+| **Angular Material** | Interactive components (forms, tables, dialogs, menus, tabs, sidenav) and the **M3 theme** — the single source of colour tokens (`--mat-sys-*`) |
+| **Bootstrap** | Layout grid (`row`/`col-*`), spacing/flex helpers, and light components (`badge`, `alert`, `progress`, `list-group`, `table`). Imported selectively in [src/styles/bootstrap.scss](src/styles/bootstrap.scss) |
+| **Tailwind** | Fine-grained utility styling. Uses the **`tw-` prefix** and **no preflight**, so it never collides with Bootstrap class names or resets. Material tokens are exposed as Tailwind colours (`tw-bg-surface-container`, `tw-text-on-surface-variant`, …) in [tailwind.config.js](tailwind.config.js) |
+
+Dark mode is a single switch: `PreferencesService` toggles `html.dark` (Tailwind + Material `color-scheme`) and `data-bs-theme` (Bootstrap) together.
+
+## Structure
+
+```
+src/app/
+  core/          models, utils, seed data, guards, title strategy
+    services/    signal-based stores (customers, invoices, tasks, activity), auth, preferences, notify
+  layout/        app shell (sidenav + toolbar)
+  shared/        page header, stat card, status badge, avatar, empty state, confirm dialog, SVG charts
+  features/      auth, dashboard, customers, invoices, tasks, settings (all lazy-loaded standalone components)
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Connecting a real backend
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Data lives in `localStorage` via [`EntityStore`](src/app/core/services/entity-store.ts). Each store exposes `items` (a signal) plus `create`/`update`/`remove`; replace those bodies with `HttpClient` calls (add `provideHttpClient()` in `app.config.ts`) and the UI keeps working unchanged. `AuthService.login` is the single place to swap in real authentication.

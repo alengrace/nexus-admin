@@ -1,0 +1,127 @@
+<app-page-header title="Settings" subtitle="Manage your profile, appearance and workspace data." [crumbs]="[{ label: 'Account' }, { label: 'Settings' }]" />
+
+<mat-card class="app-card">
+  <mat-tab-group [selectedIndex]="tabIndex()" animationDuration="150ms" mat-stretch-tabs="false" mat-align-tabs="start">
+    <!-- Profile -->
+    <mat-tab>
+      <ng-template mat-tab-label><mat-icon class="me-2">person</mat-icon>Profile</ng-template>
+      <div class="p-4 tw-max-w-3xl">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <app-avatar [name]="profile.controls.name.value || 'User'" [size]="64" />
+          <div>
+            <p class="tw-font-semibold mb-0">{{ auth.currentUser()?.name }}</p>
+            <p class="tw-text-sm tw-text-on-surface-variant mb-0">{{ auth.currentUser()?.email }}</p>
+          </div>
+        </div>
+        <form [formGroup]="profile" (ngSubmit)="saveProfile()" class="row g-3" novalidate>
+          <div class="col-12 col-md-6">
+            <mat-form-field class="w-100">
+              <mat-label>Display name</mat-label>
+              <input matInput formControlName="name" />
+              <mat-error>Name is required</mat-error>
+            </mat-form-field>
+          </div>
+          <div class="col-12 col-md-6">
+            <mat-form-field class="w-100">
+              <mat-label>Email</mat-label>
+              <input matInput type="email" formControlName="email" />
+              <mat-error>Enter a valid email</mat-error>
+            </mat-form-field>
+          </div>
+          <div class="col-12 col-md-6">
+            <mat-form-field class="w-100">
+              <mat-label>Role</mat-label>
+              <mat-select formControlName="role">
+                <mat-option value="Administrator">Administrator</mat-option>
+                <mat-option value="Manager">Manager</mat-option>
+                <mat-option value="Accountant">Accountant</mat-option>
+                <mat-option value="Viewer">Viewer</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="col-12">
+            <button mat-flat-button type="submit" [disabled]="profile.pristine">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </mat-tab>
+
+    <!-- Appearance -->
+    <mat-tab>
+      <ng-template mat-tab-label><mat-icon class="me-2">palette</mat-icon>Appearance</ng-template>
+      <div class="p-4 tw-max-w-3xl">
+        <h2 class="tw-text-base tw-font-semibold mb-1">Theme</h2>
+        <p class="tw-text-sm tw-text-on-surface-variant mb-3">Applies to Material, Bootstrap and Tailwind styles at once.</p>
+        <div class="row g-3 mb-4">
+          @for (t of themes; track t.value) {
+            <div class="col-12 col-sm-4">
+              <button
+                type="button"
+                (click)="prefs.set('theme', t.value)"
+                class="w-100 tw-text-left tw-rounded-2xl tw-border-2 tw-border-solid tw-p-4 tw-bg-surface-container-lowest tw-text-on-surface tw-cursor-pointer tw-transition"
+                [class]="prefs.prefs().theme === t.value ? 'tw-border-primary' : 'tw-border-outline-variant hover:tw-border-outline'"
+                [attr.aria-pressed]="prefs.prefs().theme === t.value"
+              >
+                <div class="tw-h-16 tw-rounded-lg tw-mb-3"
+                     [class]="t.value === 'light' ? 'tw-bg-gradient-to-br tw-from-slate-50 tw-to-violet-100' : t.value === 'dark' ? 'tw-bg-gradient-to-br tw-from-slate-800 tw-to-violet-950' : 'tw-bg-gradient-to-r tw-from-slate-100 tw-to-slate-800'"></div>
+                <span class="d-flex align-items-center gap-2 tw-font-medium"><mat-icon>{{ t.icon }}</mat-icon>{{ t.label }}</span>
+              </button>
+            </div>
+          }
+        </div>
+        <mat-divider />
+        <div class="d-flex align-items-center justify-content-between gap-3 py-3">
+          <div>
+            <p class="tw-font-medium mb-0">Compact density</p>
+            <p class="tw-text-sm tw-text-on-surface-variant mb-0">Tighter form fields, buttons and tables.</p>
+          </div>
+          <mat-slide-toggle [checked]="prefs.prefs().compact" (change)="prefs.set('compact', $event.checked)" aria-label="Compact density" />
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Notifications -->
+    <mat-tab>
+      <ng-template mat-tab-label><mat-icon class="me-2">notifications</mat-icon>Notifications</ng-template>
+      <div class="p-4 tw-max-w-3xl">
+        <ul class="list-group list-group-flush">
+          @for (n of notificationOptions; track n.key) {
+            <li class="list-group-item d-flex align-items-center justify-content-between gap-3 px-0 py-3">
+              <div>
+                <p class="tw-font-medium mb-0">{{ n.title }}</p>
+                <p class="tw-text-sm tw-text-on-surface-variant mb-0">{{ n.description }}</p>
+              </div>
+              <mat-slide-toggle [checked]="!!prefs.prefs()[n.key]" (change)="toggle(n.key, $event.checked)" [attr.aria-label]="n.title" />
+            </li>
+          }
+        </ul>
+      </div>
+    </mat-tab>
+
+    <!-- Data -->
+    <mat-tab>
+      <ng-template mat-tab-label><mat-icon class="me-2">database</mat-icon>Data</ng-template>
+      <div class="p-4 tw-max-w-3xl">
+        <div class="row g-3 mb-4">
+          @for (s of dataStats(); track s.label) {
+            <div class="col-4">
+              <div class="tw-rounded-2xl tw-bg-surface-container tw-p-4 text-center">
+                <mat-icon class="tw-text-primary">{{ s.icon }}</mat-icon>
+                <p class="tw-text-2xl tw-font-semibold mb-0">{{ s.value }}</p>
+                <p class="tw-text-xs tw-text-on-surface-variant mb-0">{{ s.label }}</p>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="alert alert-warning d-flex gap-2 align-items-start tw-text-sm" role="note">
+          <mat-icon>info</mat-icon>
+          <span>Data is persisted in this browser's local storage. Replace the store services with HTTP calls to connect a real backend.</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button mat-stroked-button (click)="exportData()"><mat-icon>download</mat-icon> Export JSON</button>
+          <button mat-flat-button class="danger-btn" (click)="resetData()"><mat-icon>restart_alt</mat-icon> Reset demo data</button>
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</mat-card>

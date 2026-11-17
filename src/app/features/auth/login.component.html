@@ -1,0 +1,99 @@
+<div class="container-fluid tw-min-h-screen">
+  <div class="row tw-min-h-screen">
+    <!-- Brand panel (Tailwind) -->
+    <section
+      class="col-lg-6 d-none d-lg-flex flex-column justify-content-between tw-p-12 tw-text-white tw-bg-gradient-to-br tw-from-violet-700 tw-via-indigo-700 tw-to-cyan-600 tw-relative tw-overflow-hidden"
+    >
+      <div class="tw-absolute -tw-right-24 -tw-top-24 tw-h-96 tw-w-96 tw-rounded-full tw-bg-white/10 tw-blur-2xl"></div>
+      <div class="tw-absolute -tw-left-16 tw-bottom-0 tw-h-72 tw-w-72 tw-rounded-full tw-bg-cyan-300/20 tw-blur-3xl"></div>
+
+      <div class="d-flex align-items-center gap-3 tw-relative">
+        <span class="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-xl tw-bg-white/15 tw-backdrop-blur">
+          <mat-icon class="icon-filled">hub</mat-icon>
+        </span>
+        <span class="tw-text-xl tw-font-semibold">Nexus</span>
+      </div>
+
+      <div class="tw-relative tw-max-w-md">
+        <h1 class="tw-text-4xl tw-font-semibold tw-leading-tight tw-mb-4">Run your business from one calm, focused workspace.</h1>
+        <ul class="list-unstyled mb-0">
+          @for (h of highlights; track h.icon) {
+            <li class="d-flex align-items-center gap-3 mb-3 tw-text-white/90">
+              <span class="tw-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-lg tw-bg-white/15">
+                <mat-icon>{{ h.icon }}</mat-icon>
+              </span>
+              {{ h.text }}
+            </li>
+          }
+        </ul>
+      </div>
+
+      <p class="tw-relative tw-text-sm tw-text-white/70 mb-0">Built with Angular, Material, Bootstrap and Tailwind CSS.</p>
+    </section>
+
+    <!-- Form -->
+    <section class="col-12 col-lg-6 d-flex align-items-center justify-content-center tw-py-10 tw-px-4">
+      <mat-card class="app-card w-100 tw-max-w-md">
+        <mat-card-content class="!tw-p-8">
+          <div class="d-lg-none d-flex align-items-center gap-2 mb-4">
+            <span class="tw-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-xl tw-bg-gradient-to-br tw-from-violet-600 tw-to-cyan-500 tw-text-white">
+              <mat-icon class="icon-filled">hub</mat-icon>
+            </span>
+            <span class="tw-text-lg tw-font-semibold">Nexus</span>
+          </div>
+
+          <h2 class="tw-text-2xl tw-font-semibold tw-mb-1">Welcome back</h2>
+          <p class="tw-text-on-surface-variant tw-text-sm tw-mb-4">Sign in to your workspace to continue.</p>
+
+          <div class="alert alert-info d-flex gap-2 align-items-start tw-text-sm py-2" role="note">
+            <mat-icon class="!tw-text-xl">info</mat-icon>
+            <span>Demo mode: any valid email and a password of 6+ characters will sign you in.</span>
+          </div>
+
+          @if (error()) {
+            <div class="alert alert-danger tw-text-sm py-2" role="alert">{{ error() }}</div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="submit()" class="d-flex flex-column gap-3" novalidate>
+            <mat-form-field>
+              <mat-label>Email</mat-label>
+              <input matInput type="email" formControlName="email" autocomplete="email" />
+              <mat-icon matPrefix class="tw-mx-2">mail</mat-icon>
+              @if (form.controls.email.hasError('required')) {
+                <mat-error>Email is required</mat-error>
+              } @else if (form.controls.email.hasError('email')) {
+                <mat-error>Enter a valid email address</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Password</mat-label>
+              <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="password" autocomplete="current-password" />
+              <mat-icon matPrefix class="tw-mx-2">lock</mat-icon>
+              <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())"
+                      [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'">
+                <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+              </button>
+              @if (form.controls.password.invalid) {
+                <mat-error>Password must be at least 6 characters</mat-error>
+              }
+            </mat-form-field>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <mat-checkbox formControlName="remember">Remember me</mat-checkbox>
+              <a href="javascript:void(0)" class="tw-text-sm tw-text-primary no-underline">Forgot password?</a>
+            </div>
+
+            <button mat-flat-button type="submit" class="!tw-h-12" [disabled]="loading()">
+              @if (loading()) {
+                <mat-spinner diameter="20" class="tw-inline-block" />
+              } @else {
+                Sign in
+              }
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,144 @@
+<app-page-header [title]="greeting()" subtitle="Here's what's happening across your workspace today.">
+  <a mat-stroked-button routerLink="/customers"><mat-icon>person_add</mat-icon> Add customer</a>
+  <a mat-flat-button routerLink="/invoices/new"><mat-icon>add</mat-icon> New invoice</a>
+</app-page-header>
+
+<!-- KPI row (Bootstrap grid + Material cards + Tailwind styling) -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <app-stat-card label="Revenue (12 mo)" [value]="(yearRevenue() | currency: 'USD' : 'symbol' : '1.0-0')!" icon="payments"
+                   [hint]="(revenueGrowth() >= 0 ? '▲ ' : '▼ ') + revenueGrowth() + '% last full month'" [positive]="revenueGrowth() >= 0" />
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <app-stat-card label="Outstanding" [value]="(invoices.totals().outstanding | currency: 'USD' : 'symbol' : '1.0-0')!" icon="hourglass_top"
+                   [hint]="(invoices.totals().overdue | currency: 'USD' : 'symbol' : '1.0-0') + ' overdue'" />
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <app-stat-card label="Active customers" [value]="customers.activeCount() + ''" icon="groups"
+                   [hint]="customers.leadCount() + ' open leads in pipeline'" />
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <app-stat-card label="Open tasks" [value]="tasks.progress().open + ''" icon="task_alt"
+                   [hint]="tasks.progress().percent + '% of all tasks completed'" [positive]="true" />
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <!-- Revenue chart -->
+  <div class="col-12 col-xl-8">
+    <mat-card class="app-card h-100">
+      <mat-card-header class="!tw-pb-2">
+        <mat-card-title class="!tw-text-base !tw-font-semibold">Revenue</mat-card-title>
+        <mat-card-subtitle>Paid invoices, last 12 months</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <app-bar-chart [data]="invoices.monthlyRevenue()" ariaLabel="Monthly paid revenue for the last 12 months" />
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Invoice status donut -->
+  <div class="col-12 col-xl-4">
+    <mat-card class="app-card h-100">
+      <mat-card-header class="!tw-pb-2">
+        <mat-card-title class="!tw-text-base !tw-font-semibold">Invoice status</mat-card-title>
+        <mat-card-subtitle>All invoices</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content class="!tw-pt-2">
+        <app-donut-chart [segments]="statusSegments()" centerLabel="invoices" ariaLabel="Invoices by status" />
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Recent invoices (Material table) -->
+  <div class="col-12 col-xxl-6">
+    <mat-card class="app-card h-100">
+      <mat-card-header class="d-flex align-items-center !tw-pb-2">
+        <mat-card-title class="!tw-text-base !tw-font-semibold">Recent invoices</mat-card-title>
+        <span class="tw-flex-1"></span>
+        <a mat-button routerLink="/invoices">View all</a>
+      </mat-card-header>
+      <div class="table-responsive">
+        <table mat-table [dataSource]="recentInvoices()" class="w-100">
+          <ng-container matColumnDef="number">
+            <th mat-header-cell *matHeaderCellDef>Invoice</th>
+            <td mat-cell *matCellDef="let i" class="tw-font-medium">{{ i.number }}</td>
+          </ng-container>
+          <ng-container matColumnDef="customer">
+            <th mat-header-cell *matHeaderCellDef>Customer</th>
+            <td mat-cell *matCellDef="let i">{{ customerName(i) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="text-end">Amount</th>
+            <td mat-cell *matCellDef="let i" class="text-end tw-tabular-nums">{{ total(i) | currency: 'USD' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let i"><app-status-badge [status]="i.status" /></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="['number', 'customer', 'amount', 'status']"></tr>
+          <tr mat-row *matRowDef="let row; columns: ['number', 'customer', 'amount', 'status']" class="clickable" (click)="openInvoice(row)"></tr>
+        </table>
+      </div>
+    </mat-card>
+  </div>
+
+  <!-- Top customers (Bootstrap progress bars) -->
+  <div class="col-12 col-md-6 col-xxl-3">
+    <mat-card class="app-card h-100">
+      <mat-card-header class="!tw-pb-3">
+        <mat-card-title class="!tw-text-base !tw-font-semibold">Top customers</mat-card-title>
+        <mat-card-subtitle>By paid revenue</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @for (r of topCustomers(); track r.customer!.id) {
+          <a [routerLink]="['/customers', r.customer!.id]" class="no-underline d-block mb-3 tw-text-on-surface">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <app-avatar [name]="r.customer!.name" [color]="r.customer!.avatarColor" [size]="28" />
+              <span class="tw-text-sm tw-font-medium tw-truncate tw-flex-1">{{ r.customer!.company }}</span>
+              <span class="tw-text-sm tw-tabular-nums">{{ r.value | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+            </div>
+            <div class="progress" style="height: 6px" role="progressbar" [attr.aria-valuenow]="r.pct" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar" [style.width.%]="r.pct"></div>
+            </div>
+          </a>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Activity feed (Bootstrap list-group) -->
+  <div class="col-12 col-md-6 col-xxl-3">
+    <mat-card class="app-card h-100">
+      <mat-card-header class="!tw-pb-3">
+        <mat-card-title class="!tw-text-base !tw-font-semibold">Activity</mat-card-title>
+        <mat-card-subtitle>Latest events</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <ul class="list-group list-group-flush">
+          @for (a of recentActivity(); track a.id) {
+            <li class="list-group-item d-flex gap-3 px-0">
+              <span class="tw-flex tw-h-8 tw-w-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-bg-secondary-container tw-text-on-secondary-container">
+                <mat-icon class="!tw-text-lg !tw-w-5 !tw-h-5">{{ a.icon }}</mat-icon>
+              </span>
+              <span class="tw-min-w-0">
+                <span class="d-block tw-text-sm">{{ a.message }}</span>
+                <span class="d-block tw-text-xs tw-text-on-surface-variant">{{ a.timestamp | date: 'MMM d, h:mm a' }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+        <div class="mt-3">
+          <div class="d-flex justify-content-between tw-text-xs tw-text-on-surface-variant mb-1">
+            <span>Task completion</span><span>{{ tasks.progress().done }}/{{ tasks.progress().all }}</span>
+          </div>
+          <div class="progress" style="height: 8px">
+            <div class="progress-bar bg-success" [style.width.%]="tasks.progress().percent"></div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

@@ -1,0 +1,72 @@
+<app-page-header title="Tasks" subtitle="Drag cards between columns to update their status." [crumbs]="[{ label: 'Workspace' }, { label: 'Tasks' }]">
+  <button mat-flat-button (click)="create()"><mat-icon>add_task</mat-icon> New task</button>
+</app-page-header>
+
+<div class="d-flex flex-column flex-md-row gap-3 align-items-md-center justify-content-between mb-3">
+  <mat-button-toggle-group [value]="priority()" (change)="priority.set($event.value)" hideSingleSelectionIndicator aria-label="Filter by priority">
+    <mat-button-toggle value="all">All</mat-button-toggle>
+    <mat-button-toggle value="high">High</mat-button-toggle>
+    <mat-button-toggle value="medium">Medium</mat-button-toggle>
+    <mat-button-toggle value="low">Low</mat-button-toggle>
+  </mat-button-toggle-group>
+  <mat-form-field class="tw-w-full md:tw-w-72">
+    <mat-icon matPrefix class="tw-mx-2">search</mat-icon>
+    <input matInput placeholder="Filter by title or tag…" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Filter tasks" />
+  </mat-form-field>
+</div>
+
+<div class="board" cdkDropListGroup>
+  @for (col of board(); track col.status) {
+    <section class="column tw-rounded-2xl tw-bg-surface-container tw-p-3 d-flex flex-column" [attr.aria-label]="col.label">
+      <header class="d-flex align-items-center gap-2 px-1 mb-2">
+        <mat-icon class="tw-text-on-surface-variant !tw-text-xl">{{ col.icon }}</mat-icon>
+        <h2 class="tw-text-sm tw-font-semibold mb-0">{{ col.label }}</h2>
+        <span class="badge rounded-pill text-bg-secondary">{{ col.tasks.length }}</span>
+        <span class="tw-flex-1"></span>
+        <button mat-icon-button (click)="create(col.status)" [matTooltip]="'Add to ' + col.label" [attr.aria-label]="'Add task to ' + col.label">
+          <mat-icon>add</mat-icon>
+        </button>
+      </header>
+
+      <div cdkDropList [cdkDropListData]="col.tasks" (cdkDropListDropped)="drop($event, col.status)" class="drop-zone d-flex flex-column gap-2 tw-flex-1">
+        @for (t of col.tasks; track t.id) {
+          <article
+            cdkDrag
+            [cdkDragData]="t"
+            (click)="edit(t)"
+            (keydown.enter)="edit(t)"
+            tabindex="0"
+            class="task-card tw-rounded-xl tw-bg-surface-container-lowest tw-p-3 tw-shadow-soft tw-cursor-grab focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary"
+          >
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+              <h3 class="tw-text-sm tw-font-medium mb-0 tw-leading-snug" [class.tw-line-through]="t.status === 'done'" [class.tw-opacity-70]="t.status === 'done'">{{ t.title }}</h3>
+              <app-status-badge [status]="t.priority" />
+            </div>
+            @if (t.description) {
+              <p class="tw-text-xs tw-text-on-surface-variant mb-2 tw-line-clamp-2">{{ t.description }}</p>
+            }
+            @if (t.tags.length) {
+              <div class="d-flex flex-wrap gap-1 mb-2">
+                @for (g of t.tags; track g) {
+                  <span class="tw-rounded-md tw-bg-surface-container-high tw-px-1.5 tw-py-0.5 tw-text-[11px] tw-text-on-surface-variant">#{{ g }}</span>
+                }
+              </div>
+            }
+            <div class="d-flex align-items-center justify-content-between">
+              <app-avatar [name]="t.assignee" [size]="24" [matTooltip]="t.assignee" />
+              @if (t.dueDate) {
+                <span class="d-flex align-items-center gap-1 tw-text-xs"
+                      [class]="t.dueDate < today && t.status !== 'done' ? 'tw-text-error tw-font-medium' : 'tw-text-on-surface-variant'">
+                  <mat-icon class="!tw-text-sm !tw-w-4 !tw-h-4">event</mat-icon>{{ t.dueDate | date: 'MMM d' }}
+                </span>
+              }
+            </div>
+            <div *cdkDragPlaceholder class="placeholder tw-rounded-xl"></div>
+          </article>
+        } @empty {
+          <div class="tw-text-center tw-text-xs tw-text-on-surface-variant tw-py-8 tw-rounded-xl tw-border tw-border-dashed tw-border-outline-variant">Drop tasks here</div>
+        }
+      </div>
+    </section>
+  }
+</div>

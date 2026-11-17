@@ -1,1 +1,122 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+// ---------- Angular Material 3 theme (light + dark via color-scheme) ----------
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$violet-palette,
+      tertiary: mat.$cyan-palette,
+      theme-type: color-scheme,
+    ),
+    typography: Inter,
+    density: 0,
+  ));
+
+  &.dark {
+    color-scheme: dark;
+  }
+
+  &.density-compact {
+    @include mat.theme((density: -2));
+  }
+}
+
+// ---------- Global base ----------
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+// Keep Bootstrap's reboot from decorating Material links/buttons
+a.mat-mdc-list-item,
+a.mat-mdc-button-base,
+a.mat-mdc-menu-item,
+a.no-underline {
+  text-decoration: none;
+}
+
+// Bootstrap components pick up Material surfaces
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-color: var(--mat-sys-outline-variant);
+  --bs-list-group-color: var(--mat-sys-on-surface);
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--mat-sys-on-surface);
+  --bs-table-border-color: var(--mat-sys-outline-variant);
+}
+
+.progress {
+  --bs-progress-bg: var(--mat-sys-surface-container-highest);
+  --bs-progress-bar-bg: var(--mat-sys-primary);
+}
+
+// Material cards: subtle, consistent look
+.mat-mdc-card.app-card {
+  --mat-card-elevated-container-color: var(--mat-sys-surface-container-lowest);
+  --mat-card-elevated-container-shape: 16px;
+  --mat-card-elevated-container-elevation: none;
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+// Material tables sit on card surfaces
+.mat-mdc-table {
+  --mat-table-background-color: transparent;
+}
+
+tr.mat-mdc-row.clickable {
+  cursor: pointer;
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+}
+
+.mat-icon {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+.icon-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+// Scrollbars
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mat-sys-outline-variant) transparent;
+}
+
+// ---------- Print ----------
+@media print {
+  .no-print,
+  .mat-toolbar,
+  .mat-drawer {
+    display: none !important;
+  }
+  .mat-drawer-content {
+    margin-left: 0 !important;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+// Destructive filled button
+.mat-mdc-unelevated-button.danger-btn {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
