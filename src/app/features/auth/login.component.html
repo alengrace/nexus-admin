@@ -9,7 +9,7 @@
 
       <div class="d-flex align-items-center gap-3 tw-relative">
         <span class="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-xl tw-bg-white/15 tw-backdrop-blur">
-          <mat-icon class="icon-filled">hub</mat-icon>
+          <app-logo-mark [size]="24" />
         </span>
         <span class="tw-text-xl tw-font-semibold">Nexus</span>
       </div>
@@ -37,18 +37,13 @@
         <mat-card-content class="!tw-p-8">
           <div class="d-lg-none d-flex align-items-center gap-2 mb-4">
             <span class="tw-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-xl tw-bg-gradient-to-br tw-from-violet-600 tw-to-cyan-500 tw-text-white">
-              <mat-icon class="icon-filled">hub</mat-icon>
+              <app-logo-mark />
             </span>
             <span class="tw-text-lg tw-font-semibold">Nexus</span>
           </div>
 
           <h2 class="tw-text-2xl tw-font-semibold tw-mb-1">Welcome back</h2>
           <p class="tw-text-on-surface-variant tw-text-sm tw-mb-4">Sign in to your workspace to continue.</p>
-
-          <div class="alert alert-info d-flex gap-2 align-items-start tw-text-sm py-2" role="note">
-            <mat-icon class="!tw-text-xl">info</mat-icon>
-            <span>Demo mode: any valid email and a password of 6+ characters will sign you in.</span>
-          </div>
 
           @if (error()) {
             <div class="alert alert-danger tw-text-sm py-2" role="alert">{{ error() }}</div>

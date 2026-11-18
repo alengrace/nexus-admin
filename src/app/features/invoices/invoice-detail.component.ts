@@ -3,20 +3,25 @@ import { Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink } from '@angular/router';
 import { InvoiceStatus } from '../../core/models';
 import { CustomerService } from '../../core/services/customer.service';
 import { InvoiceService } from '../../core/services/invoice.service';
+import { ReferenceService } from '../../core/services/reference.service';
 import { NotifyService } from '../../core/services/notify.service';
 import { invoiceSubtotal, invoiceTax, invoiceTotal } from '../../core/utils';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { PageHeaderComponent } from '../../shared/page-header.component';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
+import { LogoMarkComponent } from '../../shared/logo-mark.component';
 
 @Component({
   selector: 'app-invoice-detail',
   imports: [
+    LogoMarkComponent,
+    MatProgressSpinnerModule,
     CurrencyPipe, DatePipe, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatMenuModule,
     PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent,
   ],
@@ -52,13 +57,17 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
             <div>
               <div class="d-flex align-items-center gap-2 mb-3">
                 <span class="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-xl tw-bg-gradient-to-br tw-from-violet-600 tw-to-cyan-500 tw-text-white">
-                  <mat-icon class="icon-filled">hub</mat-icon>
+                  <app-logo-mark [size]="24" />
                 </span>
-                <span class="tw-text-xl tw-font-semibold">Nexus Inc.</span>
+                <span class="tw-text-xl tw-font-semibold">{{ company()?.name }}</span>
               </div>
-              <address class="tw-text-sm tw-text-on-surface-variant mb-0">
-                221 Market Street, Suite 400<br />San Francisco, CA 94105<br />billing&#64;nexus.dev
-              </address>
+              @if (company(); as co) {
+                <address class="tw-text-sm tw-text-on-surface-variant mb-0">
+                  @if (co.addressLine1) { {{ co.addressLine1 }}<br /> }
+                  @if (co.addressLine2) { {{ co.addressLine2 }}<br /> }
+                  {{ co.email }}
+                </address>
+              }
             </div>
             <div class="text-md-end">
               <p class="tw-text-3xl tw-font-semibold tw-tracking-tight mb-1">INVOICE</p>
@@ -131,6 +140,8 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
           }
         </mat-card-content>
       </mat-card>
+    } @else if (!invoices.loaded()) {
+      <div class="d-flex justify-content-center py-5"><mat-spinner diameter="40" aria-label="Loading" /></div>
     } @else {
       <app-empty-state icon="receipt_long" title="Invoice not found" message="It may have been deleted.">
         <a mat-stroked-button routerLink="/invoices">Back to invoices</a>
@@ -141,7 +152,8 @@ import { StatusBadgeComponent } from '../../shared/status-badge.component';
 export class InvoiceDetailComponent {
   private readonly router = inject(Router);
   private readonly notify = inject(NotifyService);
-  private readonly invoices = inject(InvoiceService);
+  protected readonly invoices = inject(InvoiceService);
+  protected readonly company = inject(ReferenceService).company;
   private readonly customers = inject(CustomerService);
 
   readonly id = input.required<string>();
@@ -152,9 +164,8 @@ export class InvoiceDetailComponent {
   protected readonly tax = computed(() => (this.invoice() ? invoiceTax(this.invoice()!) : 0));
   protected readonly total = computed(() => (this.invoice() ? invoiceTotal(this.invoice()!) : 0));
 
-  protected setStatus(status: InvoiceStatus): void {
-    this.invoices.setStatus(this.id(), status);
-    this.notify.success(`Marked as ${status}`);
+  protected async setStatus(status: InvoiceStatus): Promise<void> {
+    if (await this.invoices.setStatus(this.id(), status)) this.notify.success(`Marked as ${status}`);
   }
 
   protected print(): void {
@@ -166,9 +177,8 @@ export class InvoiceDetailComponent {
     if (!inv) return;
     this.notify
       .confirm({ title: 'Delete invoice?', message: `${inv.number} will be permanently removed.`, confirmText: 'Delete', destructive: true })
-      .subscribe((ok) => {
-        if (!ok) return;
-        this.invoices.remove(inv.id);
+      .subscribe(async (ok) => {
+        if (!ok || !(await this.invoices.remove(inv.id))) return;
         this.notify.success('Invoice deleted');
         this.router.navigate(['/invoices']);
       });

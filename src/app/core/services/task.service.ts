@@ -1,16 +1,11 @@
-import { computed, inject, Injectable } from '@angular/core';
-import { seedTasks } from '../mock-data';
+import { computed, Injectable } from '@angular/core';
 import { Task, TaskStatus } from '../models';
-import { uid } from '../utils';
-import { ActivityService } from './activity.service';
 import { EntityStore } from './entity-store';
 
 export type TaskInput = Omit<Task, 'id'>;
 
 @Injectable({ providedIn: 'root' })
 export class TaskService extends EntityStore<Task> {
-  private readonly activity = inject(ActivityService);
-
   readonly progress = computed(() => {
     const all = this.items().length;
     const done = this.items().filter((t) => t.status === 'done').length;
@@ -18,30 +13,27 @@ export class TaskService extends EntityStore<Task> {
   });
 
   constructor() {
-    super('tasks', seedTasks);
+    super('tasks');
   }
 
-  create(input: TaskInput): Task {
-    const task = this.insert({ ...input, id: uid() });
-    this.activity.log('add_task', `Task “${task.title}” created`);
-    return task;
+  create(input: TaskInput): Promise<Task | null> {
+    return this.post(input);
   }
 
-  update(id: string, changes: Partial<TaskInput>): void {
-    this.patch(id, changes);
+  update(id: string, changes: Partial<TaskInput>): Promise<Task | null> {
+    return this.put(id, changes);
   }
 
-  remove(id: string): void {
-    const t = this.find(id);
-    this.delete(id);
-    if (t) this.activity.log('delete', `Task “${t.title}” deleted`);
+  remove(id: string): Promise<boolean> {
+    return this.del(id);
   }
 
   /**
    * Move a task into `status`, placing it before `beforeId` (or at the end of that column).
-   * Works with filtered views because ordering is resolved against the full list.
+   * Applied optimistically so drag-and-drop feels instant; the API runs the same algorithm,
+   * and the board reloads from the server if the save fails.
    */
-  move(id: string, status: TaskStatus, beforeId: string | null): void {
+  async move(id: string, status: TaskStatus, beforeId: string | null): Promise<void> {
     const list = [...this.state()];
     const from = list.findIndex((t) => t.id === id);
     if (from < 0) return;
@@ -54,8 +46,8 @@ export class TaskService extends EntityStore<Task> {
     }
     list.splice(to, 0, moved);
     this.state.set(list);
-    if (task!.status !== status && status === 'done') {
-      this.activity.log('task_alt', `Task “${moved.title}” completed`);
-    }
+
+    const saved = await this.run(this.http.put<Task[]>(`${this.url}/${id}/move`, { status, beforeId }));
+    if (!saved) this.load();
   }
 }

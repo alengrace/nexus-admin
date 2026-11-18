@@ -51,22 +51,17 @@ export class TaskBoardComponent {
   }
 
   protected create(status: TaskStatus = 'todo'): void {
-    this.openDialog({ status }).subscribe((r) => {
-      if (r?.action === 'save') {
-        this.tasks.create(r.value);
-        this.notify.success('Task created');
-      }
+    this.openDialog({ status }).subscribe(async (r) => {
+      if (r?.action === 'save' && (await this.tasks.create(r.value))) this.notify.success('Task created');
     });
   }
 
   protected edit(task: Task): void {
-    this.openDialog({ task }).subscribe((r) => {
+    this.openDialog({ task }).subscribe(async (r) => {
       if (r?.action === 'save') {
-        this.tasks.update(task.id, r.value);
-        this.notify.success('Task updated');
+        if (await this.tasks.update(task.id, r.value)) this.notify.success('Task updated');
       } else if (r?.action === 'delete') {
-        this.tasks.remove(task.id);
-        this.notify.success('Task deleted');
+        if (await this.tasks.remove(task.id)) this.notify.success('Task deleted');
       }
     });
   }

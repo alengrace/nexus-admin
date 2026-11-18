@@ -1,5 +1,5 @@
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
@@ -9,7 +9,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Task, TASK_COLUMNS, TaskStatus, TEAM } from '../../core/models';
+import { Task, TASK_COLUMNS, TaskStatus } from '../../core/models';
+import { ReferenceService } from '../../core/services/reference.service';
 import { toIsoDate } from '../../core/utils';
 import { TaskInput } from '../../core/services/task.service';
 
@@ -66,7 +67,7 @@ export type TaskDialogResult = { action: 'save'; value: TaskInput } | { action: 
             <mat-form-field class="w-100">
               <mat-label>Assignee</mat-label>
               <mat-select formControlName="assignee">
-                @for (m of team; track m) { <mat-option [value]="m">{{ m }}</mat-option> }
+                @for (m of team(); track m) { <mat-option [value]="m">{{ m }}</mat-option> }
               </mat-select>
             </mat-form-field>
           </div>
@@ -111,7 +112,8 @@ export class TaskDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly columns = TASK_COLUMNS;
-  protected readonly team = TEAM;
+  private readonly reference = inject(ReferenceService);
+  protected readonly team = computed(() => ReferenceService.withCurrent(this.reference.team(), this.data.task?.assignee));
   protected readonly separators = [ENTER, COMMA];
   protected readonly tags = signal<string[]>(this.data.task?.tags ?? []);
 
@@ -120,7 +122,7 @@ export class TaskDialogComponent {
     description: [this.data.task?.description ?? ''],
     status: [this.data.task?.status ?? this.data.status ?? ('todo' as TaskStatus)],
     priority: [this.data.task?.priority ?? ('medium' as Task['priority'])],
-    assignee: [this.data.task?.assignee ?? TEAM[0]!],
+    assignee: [this.data.task?.assignee ?? this.reference.team()[0] ?? ''],
     dueDate: [this.data.task?.dueDate ? new Date(this.data.task.dueDate) : (null as Date | null)],
   });
 

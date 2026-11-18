@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +11,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
+import { firstValueFrom } from 'rxjs';
+import { API_URL, apiErrorMessage } from '../../core/api';
+import { ActivityService } from '../../core/services/activity.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CustomerService } from '../../core/services/customer.service';
 import { InvoiceService } from '../../core/services/invoice.service';
@@ -38,6 +42,8 @@ export class SettingsComponent {
   private readonly customers = inject(CustomerService);
   private readonly invoices = inject(InvoiceService);
   private readonly tasks = inject(TaskService);
+  private readonly activity = inject(ActivityService);
+  private readonly http = inject(HttpClient);
 
   /** `?tab=` deep-link. */
   readonly tab = input<string>();
@@ -58,7 +64,8 @@ export class SettingsComponent {
   protected readonly profile = this.fb.group({
     name: [this.auth.currentUser()?.name ?? '', Validators.required],
     email: [this.auth.currentUser()?.email ?? '', [Validators.required, Validators.email]],
-    role: [this.auth.currentUser()?.role ?? 'Administrator'],
+    // Role is assigned by an administrator on the server, not self-service.
+    role: [{ value: this.auth.currentUser()?.role ?? 'Administrator', disabled: true }],
   });
 
   protected readonly dataStats = computed(() => [
@@ -67,14 +74,19 @@ export class SettingsComponent {
     { label: 'Tasks', value: this.tasks.items().length, icon: 'view_kanban' },
   ]);
 
-  protected saveProfile(): void {
+  protected async saveProfile(): Promise<void> {
     if (this.profile.invalid) {
       this.profile.markAllAsTouched();
       return;
     }
-    this.auth.updateProfile(this.profile.getRawValue());
-    this.profile.markAsPristine();
-    this.notify.success('Profile updated');
+    const { name, email } = this.profile.getRawValue();
+    try {
+      await this.auth.updateProfile({ name, email });
+      this.profile.markAsPristine();
+      this.notify.success('Profile updated');
+    } catch (e) {
+      this.notify.error((e as Error).message);
+    }
   }
 
   protected toggle(key: keyof Preferences, value: boolean): void {
@@ -99,14 +111,19 @@ export class SettingsComponent {
         confirmText: 'Reset',
         destructive: true,
       })
-      .subscribe((ok) => {
+      .subscribe(async (ok) => {
         if (!ok) return;
         try {
-          ['customers', 'invoices', 'tasks', 'activity', 'activity.seen'].forEach((k) => localStorage.removeItem(`nexus.${k}`));
-        } catch {
-          /* ignore */
+          await firstValueFrom(this.http.post(`${API_URL}/demo/reset`, null));
+        } catch (e) {
+          this.notify.error(apiErrorMessage(e));
+          return;
         }
-        location.reload();
+        this.customers.load();
+        this.invoices.load();
+        this.tasks.load();
+        this.activity.refresh();
+        this.notify.success('Demo data restored');
       });
   }
 }

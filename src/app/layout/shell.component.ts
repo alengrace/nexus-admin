@@ -20,6 +20,7 @@ import { InvoiceService } from '../core/services/invoice.service';
 import { PreferencesService } from '../core/services/preferences.service';
 import { TaskService } from '../core/services/task.service';
 import { AvatarComponent } from '../shared/avatar.component';
+import { LogoMarkComponent } from '../shared/logo-mark.component';
 
 interface NavItem {
   label: string;
@@ -31,6 +32,7 @@ interface NavItem {
 @Component({
   selector: 'app-shell',
   imports: [
+    LogoMarkComponent,
     RouterOutlet, RouterLink, RouterLinkActive, DatePipe, FormsModule,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule,
     MatMenuModule, MatBadgeModule, MatTooltipModule, MatDividerModule, AvatarComponent,

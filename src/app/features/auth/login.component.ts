@@ -9,10 +9,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { LogoMarkComponent } from '../../shared/logo-mark.component';
 
 @Component({
   selector: 'app-login',
   imports: [
+    LogoMarkComponent,
     ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule,
     MatButtonModule, MatIconModule, MatCheckboxModule, MatProgressSpinnerModule,
   ],
@@ -31,8 +33,8 @@ export class LoginComponent {
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = this.fb.group({
-    email: ['admin@nexus.dev', [Validators.required, Validators.email]],
-    password: ['password', [Validators.required, Validators.minLength(6)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(6)]],
     remember: [true],
   });
 

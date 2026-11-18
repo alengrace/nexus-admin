@@ -111,10 +111,10 @@ export class CustomerListComponent implements AfterViewInit {
     this.dialog
       .open<CustomerDialogComponent, null, CustomerInput>(CustomerDialogComponent, { width: '640px', data: null })
       .afterClosed()
-      .subscribe((value) => {
+      .subscribe(async (value) => {
         if (!value) return;
-        const c = this.customers.create(value);
-        this.notify.success(`${c.name} added`);
+        const c = await this.customers.create(value);
+        if (c) this.notify.success(`${c.name} added`);
       });
   }
 
@@ -122,10 +122,9 @@ export class CustomerListComponent implements AfterViewInit {
     this.dialog
       .open<CustomerDialogComponent, Customer, CustomerInput>(CustomerDialogComponent, { width: '640px', data: row })
       .afterClosed()
-      .subscribe((value) => {
+      .subscribe(async (value) => {
         if (!value) return;
-        this.customers.update(row.id, value);
-        this.notify.success('Customer updated');
+        if (await this.customers.update(row.id, value)) this.notify.success('Customer updated');
       });
   }
 
@@ -137,10 +136,9 @@ export class CustomerListComponent implements AfterViewInit {
         confirmText: 'Delete',
         destructive: true,
       })
-      .subscribe((ok) => {
-        if (!ok) return;
+      .subscribe(async (ok) => {
+        if (!ok || !(await this.customers.remove(row.id))) return;
         this.invoices.removeByCustomer(row.id);
-        this.customers.remove(row.id);
         this.notify.success('Customer deleted');
       });
   }

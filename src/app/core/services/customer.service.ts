@@ -1,43 +1,28 @@
-import { computed, inject, Injectable } from '@angular/core';
-import { AVATAR_COLORS, seedCustomers } from '../mock-data';
+import { computed, Injectable } from '@angular/core';
 import { Customer } from '../models';
-import { uid, toIsoDate } from '../utils';
-import { ActivityService } from './activity.service';
 import { EntityStore } from './entity-store';
 
 export type CustomerInput = Omit<Customer, 'id' | 'createdAt' | 'avatarColor'>;
 
 @Injectable({ providedIn: 'root' })
 export class CustomerService extends EntityStore<Customer> {
-  private readonly activity = inject(ActivityService);
-
   readonly activeCount = computed(() => this.items().filter((c) => c.status === 'active').length);
   readonly leadCount = computed(() => this.items().filter((c) => c.status === 'lead').length);
 
   constructor() {
-    super('customers', seedCustomers);
+    super('customers');
   }
 
-  create(input: CustomerInput): Customer {
-    const customer = this.insert({
-      ...input,
-      id: uid(),
-      createdAt: toIsoDate(new Date()),
-      avatarColor: AVATAR_COLORS[this.items().length % AVATAR_COLORS.length]!,
-    });
-    this.activity.log('person_add', `Customer “${customer.name}” added`);
-    return customer;
+  create(input: CustomerInput): Promise<Customer | null> {
+    return this.post(input);
   }
 
-  update(id: string, changes: Partial<CustomerInput>): Customer | undefined {
-    const updated = this.patch(id, changes);
-    if (updated) this.activity.log('edit', `Customer “${updated.name}” updated`);
-    return updated;
+  update(id: string, changes: Partial<CustomerInput>): Promise<Customer | null> {
+    return this.put(id, changes);
   }
 
-  remove(id: string): void {
-    const c = this.find(id);
-    this.delete(id);
-    if (c) this.activity.log('person_remove', `Customer “${c.name}” deleted`);
+  /** Deletes the customer; the API also deletes their invoices. */
+  remove(id: string): Promise<boolean> {
+    return this.del(id);
   }
 }

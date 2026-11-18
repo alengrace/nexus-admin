@@ -90,22 +90,19 @@ export class InvoiceListComponent implements AfterViewInit {
     this.router.navigate(['/invoices', row.id]);
   }
 
-  protected markPaid(row: Invoice): void {
-    this.invoices.setStatus(row.id, 'paid');
-    this.notify.success(`${row.number} marked as paid`);
+  protected async markPaid(row: Invoice): Promise<void> {
+    if (await this.invoices.setStatus(row.id, 'paid')) this.notify.success(`${row.number} marked as paid`);
   }
 
-  protected send(row: Invoice): void {
-    this.invoices.setStatus(row.id, 'sent');
-    this.notify.success(`${row.number} sent`);
+  protected async send(row: Invoice): Promise<void> {
+    if (await this.invoices.setStatus(row.id, 'sent')) this.notify.success(`${row.number} sent`);
   }
 
   protected remove(row: Invoice): void {
     this.notify
       .confirm({ title: 'Delete invoice?', message: `${row.number} will be permanently removed.`, confirmText: 'Delete', destructive: true })
-      .subscribe((ok) => {
-        if (!ok) return;
-        this.invoices.remove(row.id);
+      .subscribe(async (ok) => {
+        if (!ok || !(await this.invoices.remove(row.id))) return;
         this.notify.success('Invoice deleted');
       });
   }

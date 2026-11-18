@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -6,7 +6,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { COUNTRIES, Customer } from '../../core/models';
+import { Customer } from '../../core/models';
+import { ReferenceService } from '../../core/services/reference.service';
 import { CustomerInput } from '../../core/services/customer.service';
 
 @Component({
@@ -51,7 +52,7 @@ import { CustomerInput } from '../../core/services/customer.service';
             <mat-form-field class="w-100">
               <mat-label>Country</mat-label>
               <mat-select formControlName="country">
-                @for (c of countries; track c) { <mat-option [value]="c">{{ c }}</mat-option> }
+                @for (c of countries(); track c) { <mat-option [value]="c">{{ c }}</mat-option> }
               </mat-select>
             </mat-form-field>
           </div>
@@ -78,14 +79,15 @@ export class CustomerDialogComponent {
   protected readonly data = inject<Customer | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly ref = inject(MatDialogRef<CustomerDialogComponent, CustomerInput>);
   private readonly fb = inject(NonNullableFormBuilder);
-  protected readonly countries = COUNTRIES;
+  private readonly reference = inject(ReferenceService);
+  protected readonly countries = computed(() => ReferenceService.withCurrent(this.reference.countries(), this.data?.country));
 
   protected readonly form = this.fb.group({
     name: [this.data?.name ?? '', Validators.required],
     company: [this.data?.company ?? '', Validators.required],
     email: [this.data?.email ?? '', [Validators.required, Validators.email]],
     phone: [this.data?.phone ?? ''],
-    country: [this.data?.country ?? COUNTRIES[0]!],
+    country: [this.data?.country ?? this.reference.countries()[0] ?? ''],
     status: [this.data?.status ?? ('lead' as Customer['status'])],
   });
 

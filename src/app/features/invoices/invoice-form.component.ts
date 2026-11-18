@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,6 +41,7 @@ export class InvoiceFormComponent {
 
   protected readonly existing = computed(() => this.invoices.find(this.id()));
   protected readonly isEdit = computed(() => !!this.id());
+  protected readonly saving = signal(false);
   protected readonly sortedCustomers = computed(() =>
     [...this.customers.items()].sort((a, b) => a.company.localeCompare(b.company)),
   );
@@ -105,7 +106,8 @@ export class InvoiceFormComponent {
     if (this.items.length > 1) this.items.removeAt(index);
   }
 
-  protected save(statusOverride?: InvoiceStatus): void {
+  protected async save(statusOverride?: InvoiceStatus): Promise<void> {
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.notify.error('Please fix the highlighted fields.');
@@ -122,15 +124,12 @@ export class InvoiceFormComponent {
       items: v.items.map((i) => ({ description: i.description, quantity: Number(i.quantity), unitPrice: Number(i.unitPrice) })),
     };
     const id = this.id();
-    if (id) {
-      this.invoices.update(id, payload);
-      this.notify.success('Invoice saved');
-      this.router.navigate(['/invoices', id]);
-    } else {
-      const created = this.invoices.create(payload);
-      this.notify.success(`${created.number} created`);
-      this.router.navigate(['/invoices', created.id]);
-    }
+    this.saving.set(true);
+    const saved = id ? await this.invoices.update(id, payload) : await this.invoices.create(payload);
+    this.saving.set(false);
+    if (!saved) return;
+    this.notify.success(id ? 'Invoice saved' : `${saved.number} created`);
+    this.router.navigate(['/invoices', saved.id]);
   }
 
   private itemGroup(item?: InvoiceItem) {

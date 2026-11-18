@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { Customer, Invoice } from '../../core/models';
@@ -22,6 +23,7 @@ import { CustomerDialogComponent } from './customer-dialog.component';
 @Component({
   selector: 'app-customer-detail',
   imports: [
+    MatProgressSpinnerModule,
     CurrencyPipe, DatePipe, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTableModule, MatDividerModule,
     PageHeaderComponent, AvatarComponent, StatusBadgeComponent, StatCardComponent, EmptyStateComponent,
   ],
@@ -111,6 +113,8 @@ import { CustomerDialogComponent } from './customer-dialog.component';
           </mat-card>
         </div>
       </div>
+    } @else if (!customers.loaded()) {
+      <div class="d-flex justify-content-center py-5"><mat-spinner diameter="40" aria-label="Loading" /></div>
     } @else {
       <app-empty-state icon="person_off" title="Customer not found" message="It may have been deleted.">
         <a mat-stroked-button routerLink="/customers">Back to customers</a>
@@ -122,7 +126,7 @@ export class CustomerDetailComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotifyService);
-  private readonly customers = inject(CustomerService);
+  protected readonly customers = inject(CustomerService);
   private readonly invoices = inject(InvoiceService);
 
   readonly id = input.required<string>();
@@ -157,10 +161,9 @@ export class CustomerDetailComponent {
     this.dialog
       .open<CustomerDialogComponent, Customer, CustomerInput>(CustomerDialogComponent, { width: '640px', data: c })
       .afterClosed()
-      .subscribe((v) => {
+      .subscribe(async (v) => {
         if (!v) return;
-        this.customers.update(c.id, v);
-        this.notify.success('Customer updated');
+        if (await this.customers.update(c.id, v)) this.notify.success('Customer updated');
       });
   }
 

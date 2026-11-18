@@ -1,16 +1,12 @@
-import { computed, inject, Injectable } from '@angular/core';
-import { seedCustomers, seedInvoices } from '../mock-data';
+import { computed, Injectable } from '@angular/core';
 import { Invoice, InvoiceStatus } from '../models';
-import { invoiceTotal, uid } from '../utils';
-import { ActivityService } from './activity.service';
+import { invoiceTotal } from '../utils';
 import { EntityStore } from './entity-store';
 
 export type InvoiceInput = Omit<Invoice, 'id' | 'number'>;
 
 @Injectable({ providedIn: 'root' })
 export class InvoiceService extends EntityStore<Invoice> {
-  private readonly activity = inject(ActivityService);
-
   readonly totals = computed(() => {
     const sum = (s: InvoiceStatus[]) =>
       this.items()
@@ -47,45 +43,31 @@ export class InvoiceService extends EntityStore<Invoice> {
   });
 
   constructor() {
-    // Invoices reference seeded customer ids; seed both from the same generator.
-    super('invoices', () => seedInvoices(seedCustomers()));
+    super('invoices');
   }
 
   byCustomer(customerId: string): Invoice[] {
     return this.items().filter((i) => i.customerId === customerId);
   }
 
-  nextNumber(): string {
-    const year = new Date().getFullYear();
-    const max = this.items().reduce((m, i) => Math.max(m, Number(i.number.split('-').pop()) || 0), 0);
-    return `INV-${year}-${String(max + 1).padStart(4, '0')}`;
+  /** The invoice number is assigned by the API. */
+  create(input: InvoiceInput): Promise<Invoice | null> {
+    return this.post(input);
   }
 
-  create(input: InvoiceInput): Invoice {
-    const inv = this.insert({ ...input, id: uid(), number: this.nextNumber() });
-    this.activity.log('receipt_long', `Invoice ${inv.number} created`);
-    return inv;
+  update(id: string, changes: Partial<InvoiceInput>): Promise<Invoice | null> {
+    return this.put(id, changes);
   }
 
-  update(id: string, changes: Partial<InvoiceInput>): Invoice | undefined {
-    const inv = this.patch(id, changes);
-    if (inv) this.activity.log('edit_document', `Invoice ${inv.number} updated`);
-    return inv;
+  setStatus(id: string, status: InvoiceStatus): Promise<Invoice | null> {
+    return this.patchPath(id, '/status', { status });
   }
 
-  setStatus(id: string, status: InvoiceStatus): void {
-    const inv = this.patch(id, { status });
-    if (!inv) return;
-    const icon = status === 'paid' ? 'payments' : status === 'sent' ? 'send' : 'receipt_long';
-    this.activity.log(icon, `Invoice ${inv.number} marked as ${status}`);
+  remove(id: string): Promise<boolean> {
+    return this.del(id);
   }
 
-  remove(id: string): void {
-    const inv = this.find(id);
-    this.delete(id);
-    if (inv) this.activity.log('delete', `Invoice ${inv.number} deleted`);
-  }
-
+  /** Drops a deleted customer's invoices from the local cache (the API cascades the delete). */
   removeByCustomer(customerId: string): void {
     this.state.update((list) => list.filter((i) => i.customerId !== customerId));
   }

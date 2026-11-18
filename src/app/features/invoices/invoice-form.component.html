@@ -137,9 +137,9 @@
             <span class="tw-text-2xl tw-font-semibold tw-tabular-nums">{{ summary().total | currency: 'USD' }}</span>
           </div>
           <div class="d-grid gap-2">
-            <button mat-flat-button type="submit" class="!tw-h-11"><mat-icon>save</mat-icon> Save invoice</button>
+            <button mat-flat-button type="submit" class="!tw-h-11" [disabled]="saving()"><mat-icon>save</mat-icon> Save invoice</button>
             @if (!isEdit()) {
-              <button mat-stroked-button type="button" (click)="save('sent')" class="!tw-h-11"><mat-icon>send</mat-icon> Save & mark as sent</button>
+              <button mat-stroked-button type="button" (click)="save('sent')" class="!tw-h-11" [disabled]="saving()"><mat-icon>send</mat-icon> Save & mark as sent</button>
             }
           </div>
         </mat-card-content>
